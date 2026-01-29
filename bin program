@@ -1,0 +1,72 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+#define trigPin 13
+#define echoPin 12
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+int counter = 0;
+int currentState1 = 0, previousState1 = 0;
+int currentState2 = 0, previousState2 = 0;
+int inside = 0, outside = 0;
+
+void setup() {
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+}
+
+void loop() {
+  long duration, distance;
+
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  duration = pulseIn(echoPin, HIGH, 20000);
+  distance = (duration / 2) / 29.1;
+
+  Serial.print("Distance: ");
+  Serial.println(distance);
+
+  // Detect entry
+  if (distance <= 20) currentState1 = 1;
+  else currentState1 = 0;
+
+  if (currentState1 != previousState1 && currentState1 == 1) {
+    counter++;
+    inside++;
+  }
+
+  // Detect exit
+  if (distance > 20 && distance <= 40) currentState2 = 1;
+  else currentState2 = 0;
+
+  if (currentState2 != previousState2 && currentState2 == 1) {
+    counter--;
+    outside++;
+  }
+
+  // Display
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("IN:");
+  lcd.print(inside);
+  lcd.setCursor(8, 0);
+  lcd.print("OUT:");
+  lcd.print(outside);
+  lcd.setCursor(0, 1);
+  lcd.print("Total:");
+  lcd.print(counter);
+
+  // Update states
+  previousState1 = currentState1;
+  previousState2 = currentState2;
+
+  delay(200);
+}
